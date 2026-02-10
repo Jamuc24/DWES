@@ -2,6 +2,8 @@
 from rest_framework.viewsets import ModelViewSet
 from .models import Superviviente, Objeto
 from .serializers import SupervivienteSerializer, ObjetoSerializer
+from .models import Ubicacion, Mision, Inventario, MisionAsignada
+from .serializers import UbicacionSerializer, MisionSerializer, InventarioSerializer, MisionAsignadaSerializer
 
 class SupervivienteViewSet(ModelViewSet):
     """
@@ -22,3 +24,24 @@ class ObjetoViewSet(ModelViewSet):
     """
     queryset = Objeto.objects.all()
     serializer_class = ObjetoSerializer
+
+
+class UbicacionViewSet(ModelViewSet):
+    """ViewSet para CRUD de Ubicaciones"""
+    queryset = Ubicacion.objects.all()
+    serializer_class = UbicacionSerializer
+
+class MisionViewSet(ModelViewSet):
+    """ViewSet para CRUD de Misiones (con patrón mixto)"""
+    queryset = Mision.objects.all()
+    serializer_class = MisionSerializer
+
+class InventarioViewSet(ModelViewSet):
+    """ViewSet para CRUD de Inventario (relación N:M con through)"""
+    queryset = Inventario.objects.all()
+    serializer_class = InventarioSerializer
+
+class MisionAsignadaViewSet(ModelViewSet):
+    """ViewSet para CRUD de Misiones Asignadas"""
+    queryset = MisionAsignada.objects.all()
+    serializer_class = MisionAsignadaSerializer
