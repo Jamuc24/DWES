@@ -17,7 +17,10 @@ class SupervivienteSerializer(serializers.ModelSerializer):
     esta_sano = serializers.BooleanField(read_only=True)
     nombre_mostrado = serializers.CharField(read_only=True)
     necesita_medicina = serializers.BooleanField(read_only=True)
-    
+
+    inventario = InventarioSerializer(source='objetos_inventario', many=True, read_only=True)
+    misiones_activas = MisionAsignadaSerializer(source='misiones_asignadas', many=True, read_only=True)
+
     class Meta:
         model = Superviviente
         fields = [
@@ -32,7 +35,9 @@ class SupervivienteSerializer(serializers.ModelSerializer):
             'fecha_creacion', 'fecha_actualizacion',
             
             #Datos procedentes de funciones
-            'esta_sano', 'nombre_mostrado', 'necesita_medicina'
+            'esta_sano', 'nombre_mostrado', 'necesita_medicina',
+
+            
         ]
         read_only_fields = ['fecha_creacion', 'fecha_actualizacion']
     
@@ -92,3 +97,57 @@ class ObjetoSerializer(serializers.ModelSerializer):
         if value < 0:
             raise serializers.ValidationError("El valor no puede ser negativo")
         return value
+
+# 1. Serializador para Ubicacion
+class UbicacionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ubicacion
+        fields = ['id', 'nombre', 'descripcion', 'nivel_peligro', 
+                 'tiene_comerciantes', 'nivel_radiacion']
+
+# 2. Serializador para Mision con PATRÓN MIXTO (1:N)
+class MisionSerializer(serializers.ModelSerializer):
+    # PATRÓN MIXTO: un campo para leer, otro para escribir
+    ubicacion_info = UbicacionSerializer(
+        source='ubicacion',
+        read_only=True  # Solo para lectura (GET)
+    )
+    
+    ubicacion_id = serializers.PrimaryKeyRelatedField(
+        queryset=Ubicacion.objects.all(),
+        source='ubicacion', 
+        write_only=True,  # Solo para escritura (POST/PUT)
+        allow_null=True,
+        required=False
+    )
+    
+    class Meta:
+        model = Mision
+        fields = ['id', 'titulo', 'descripcion', 'ubicacion_id', 
+                 'ubicacion_info', 'recompensa_caps', 'dificultad', 
+                 'estado', 'fecha_creacion']
+        read_only_fields = ['fecha_creacion']
+
+# 3. Serializador para Inventario (N:M con through)
+class InventarioSerializer(serializers.ModelSerializer):
+    objeto_nombre = serializers.CharField(source='objeto.nombre', read_only=True)
+    objeto_tipo = serializers.CharField(source='objeto.tipo', read_only=True)
+    
+    class Meta:
+        model = Inventario
+        fields = ['id', 'superviviente', 'objeto', 'objeto_nombre', 
+                 'objeto_tipo', 'cantidad', 'equipado']
+
+# 4. Serializador para MisionAsignada (N:M con through)
+class MisionAsignadaSerializer(serializers.ModelSerializer):
+    mision_titulo = serializers.CharField(source='mision.titulo', read_only=True)
+    superviviente_nombre = serializers.CharField(source='superviviente.nombre_mostrado', read_only=True)
+    
+    class Meta:
+        model = MisionAsignada
+        fields = ['id', 'mision', 'mision_titulo', 'superviviente', 
+                 'superviviente_nombre', 'fecha_asignacion', 'progreso']
+
+# 5. Mejorar SupervivienteSerializer con relaciones (actualiza el existente)
+# Busca tu SupervivienteSerializer existente y añade estos campos:
+# (Dentro de class SupervivienteSerializer, en fields=[])
